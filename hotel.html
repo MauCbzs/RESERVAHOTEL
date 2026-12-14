@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sistema de Hotel</title>
+<meta name="claude:search" content="Aplicación de reservas de hotel con 4 pisos y 12 habitaciones. Permite reservar, cancelar con verificación de CI, listar reservas y ver el estado de cada habitación. Es una interfaz gráfica para un ejercicio de programación en C++.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#eef2f1; --card:#ffffff; --ink:#17252e; --muted:#5d6f78; --line:#cfdad8;
+  --free:#2f7d6d; --free-bg:#e3f2ee; --busy:#8c3b5e; --busy-bg:#f5e4ec; --brass:#b88a2e;
+  --err:#a8321f; --ok:#1f6b4f;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#11191e; --card:#1a252c; --ink:#e6eeed; --muted:#93a6ad; --line:#2d3d46;
+    --free:#5fc4ad; --free-bg:#17342e; --busy:#e08bb0; --busy-bg:#3a1f2e; --brass:#e0b45a;
+    --err:#ff8f7a; --ok:#6fd9ad;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11191e; --card:#1a252c; --ink:#e6eeed; --muted:#93a6ad; --line:#2d3d46;
+  --free:#5fc4ad; --free-bg:#17342e; --busy:#e08bb0; --busy-bg:#3a1f2e; --brass:#e0b45a;
+  --err:#ff8f7a; --ok:#6fd9ad;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,"Segoe UI",Arial,sans-serif;line-height:1.45}
+header{background:var(--ink);color:var(--bg);padding:22px 20px}
+header h1{margin:0;font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--brass);font-weight:600}
+.layout{max-width:1000px;margin:0 auto;padding:20px;display:grid;grid-template-columns:230px 1fr;gap:20px}
+@media (max-width:760px){.layout{grid-template-columns:1fr}}
+nav{display:flex;flex-direction:column;gap:8px}
+@media (max-width:760px){nav{flex-direction:row;flex-wrap:wrap}nav button{flex:1 1 45%}}
+nav button{font:inherit;font-weight:600;text-align:left;padding:12px 14px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+nav button:hover{border-color:var(--brass)}
+nav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav button:focus-visible,.btn:focus-visible,.room:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+main{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;min-height:340px}
+h2{margin:0 0 14px;font-size:1.35rem}
+.floor{display:grid;grid-template-columns:78px repeat(3,1fr);gap:10px;align-items:stretch;margin-bottom:10px}
+.floor .lbl{display:flex;align-items:center;font-weight:800;color:var(--muted)}
+.room{font:inherit;border:2px solid;border-radius:10px;padding:14px 8px;text-align:center;cursor:pointer;background:var(--free-bg);border-color:var(--free);color:var(--free)}
+.room.busy{background:var(--busy-bg);border-color:var(--busy);color:var(--busy)}
+.room b{display:block;font-size:1.5rem;color:var(--ink)}
+.legend{display:flex;gap:16px;margin-top:14px;color:var(--muted);font-size:.9rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+form{display:grid;gap:12px;max-width:380px}
+label{display:grid;gap:4px;font-weight:600;font-size:.95rem}
+input{font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-weight:800;padding:12px 16px;border:0;border-radius:10px;background:var(--brass);color:#1b1405;cursor:pointer}
+.msg{margin-top:16px;padding:12px 14px;border-radius:10px;font-weight:600;border:2px solid}
+.msg.ok{color:var(--ok);border-color:var(--ok)}
+.msg.err{color:var(--err);border-color:var(--err)}
+.res{border:1px solid var(--line);border-left:6px solid var(--busy);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+.res span{color:var(--muted)}
+.empty{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.msg{animation:pop .2s ease-out}@keyframes pop{from{transform:scale(.97);opacity:0}}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistema de Hotel</h1>
+  <p>4 pisos · 12 habitaciones</p>
+</header>
+<div class="layout">
+  <nav id="menu" aria-label="Menú">
+    <button data-op="1">1. Reservar habitación</button>
+    <button data-op="2">2. Cancelar reserva</button>
+    <button data-op="3">3. Mostrar todas las reservas</button>
+    <button data-op="4" class="on">4. Ver estado de habitaciones</button>
+    <button data-op="5">5. Salir</button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ====== LÓGICA: misma de tu código C++ (clases Reserva y Hotel) ====== */
+class Reserva {
+  constructor(){ this.nombre=""; this.ci=0; this.dias=0; this.ocupada=false; }
+  estaOcupada(){ return this.ocupada; }
+  registrar(nombre, ci, dias){
+    this.nombre = nombre;
+    this.ci = ci;
+    this.dias = dias;
+    this.ocupada = true;
+  }
+  verificarCI(ciIngresado){ return this.ci === ciIngresado; }
+  cancelar(){ this.nombre=""; this.ci=0; this.dias=0; this.ocupada=false; }
+}
+
+class Hotel {
+  constructor(){
+    this.habitaciones = [];               // Reserva habitaciones[4][3]
+    for (let i=0;i<4;i++){ this.habitaciones.push([new Reserva(),new Reserva(),new Reserva()]); }
+  }
+  reservar(numero, nombre, ci, dias){
+    if (numero < 1 || numero > 12) return {ok:false, t:"Numero de habitacion invalido."};
+    const fila = Math.floor((numero-1)/3), columna = (numero-1)%3;
+    if (this.habitaciones[fila][columna].estaOcupada())
+      return {ok:false, t:"Esta habitacion ya esta ocupada."};
+    if (!(ci > 0)) return {ok:false, t:"CI invalido. Ingrese nuevamente."};
+    if (!(dias > 0)) return {ok:false, t:"Dias invalidos. Ingrese nuevamente."};
+    this.habitaciones[fila][columna].registrar(nombre, ci, dias);
+    return {ok:true, t:"Reserva realizada correctamente!"};
+  }
+  cancelar(numero, ci){
+    if (numero < 1 || numero > 12) return {ok:false, t:"Numero de habitacion invalido."};
+    const fila = Math.floor((numero-1)/3), columna = (numero-1)%3;
+    if (!this.habitaciones[fila][columna].estaOcupada())
+      return {ok:false, t:"Esta habitacion esta libre."};
+    if (this.habitaciones[fila][columna].verificarCI(ci)){
+      this.habitaciones[fila][columna].cancelar();
+      return {ok:true, t:"Reserva cancelada correctamente."};
+    }
+    return {ok:false, t:"CI incorrecto. No se cancelo la reserva."};
+  }
+  listaReservas(){
+    const out = [];
+    for (let i=0;i<4;i++) for (let j=0;j<3;j++){
+      const r = this.habitaciones[i][j];
+      if (r.estaOcupada()) out.push({numero:i*3+j+1, piso:i+1, nombre:r.nombre, ci:r.ci, dias:r.dias});
+    }
+    return out;
+  }
+  ocupada(numero){
+    const fila = Math.floor((numero-1)/3), columna = (numero-1)%3;
+    return this.habitaciones[fila][columna].estaOcupada();
+  }
+}
+
+/* ====== INTERFAZ ====== */
+const hotel = new Hotel();
+const main = document.getElementById('main');
+const menu = document.getElementById('menu');
+let msg = null, prefill = "";
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function msgHtml(){ return msg ? `<div class="msg ${msg.ok?'ok':'err'}" role="status">${esc(msg.t)}</div>` : ""; }
+
+function go(op){
+  [...menu.children].forEach(b=>b.classList.toggle('on', b.dataset.op==op));
+  const v = {1:vReservar, 2:vCancelar, 3:vReservas, 4:vEstado, 5:vSalir}[op];
+  v(); prefill = "";
+}
+
+function vEstado(){
+  let h = `<h2>Estado del hotel</h2>`;
+  for (let f=0; f<4; f++){
+    h += `<div class="floor"><div class="lbl">Piso ${f+1}</div>`;
+    for (let c=0; c<3; c++){
+      const n = f*3+c+1, oc = hotel.ocupada(n);
+      h += `<button class="room ${oc?'busy':''}" data-n="${n}" aria-label="Habitación ${n}, ${oc?'ocupada':'libre'}"><b>${n}</b>${oc?'OCUPADA':'LIBRE'}</button>`;
+    }
+    h += `</div>`;
+  }
+  h += `<div class="legend"><span><i style="background:var(--free)"></i>Libre: clic para reservar</span><span><i style="background:var(--busy)"></i>Ocupada: clic para cancelar</span></div>`;
+  main.innerHTML = h;
+  main.querySelectorAll('.room').forEach(b=>b.onclick=()=>{
+    prefill = b.dataset.n; msg = null;
+    go(hotel.ocupada(+b.dataset.n) ? 2 : 1);
+    const el = main.querySelector('input'); if (el) el.value = b.dataset.n;
+    const next = main.querySelectorAll('input')[1]; if (next) next.focus();
+  });
+}
+
+function vReservar(){
+  main.innerHTML = `<h2>Reservar habitación</h2>
+  <form id="f">
+    <label>Numero de habitacion (1-12)<input name="n" type="number" required></label>
+    <label>Nombre del huesped<input name="nom" type="text" required></label>
+    <label>CI<input name="ci" type="number" required></label>
+    <label>Cantidad de dias<input name="d" type="number" required></label>
+    <button class="btn">Reservar</button>
+  </form>${msgHtml()}`;
+  main.querySelector('[name=n]').value = prefill;
+  document.getElementById('f').onsubmit = e=>{
+    e.preventDefault();
+    const f = e.target;
+    msg = hotel.reservar(+f.n.value, f.nom.value.trim().split(/\s+/)[0], +f.ci.value, +f.d.value);
+    if (msg.ok){ vReservar(); } else { const keep=[f.n.value,f.nom.value,f.ci.value,f.d.value]; vReservar();
+      const g=document.getElementById('f'); g.n.value=keep[0]; g.nom.value=keep[1]; g.ci.value=keep[2]; g.d.value=keep[3]; }
+    msg = null;
+  };
+}
+
+function vCancelar(){
+  main.innerHTML = `<h2>Cancelar reserva</h2>
+  <form id="f">
+    <label>Numero de habitacion<input name="n" type="number" required></label>
+    <label>CI del huesped<input name="ci" type="number" required></label>
+    <button class="btn">Cancelar reserva</button>
+  </form>${msgHtml()}`;
+  main.querySelector('[name=n]').value = prefill;
+  document.getElementById('f').onsubmit = e=>{
+    e.preventDefault();
+    msg = hotel.cancelar(+e.target.n.value, +e.target.ci.value);
+    vCancelar(); msg = null;
+  };
+}
+
+function vReservas(){
+  const l = hotel.listaReservas();
+  let h = `<h2>Lista de reservas</h2>`;
+  if (!l.length) h += `<p class="empty">No hay reservas registradas.</p>`;
+  l.forEach(r=>{
+    h += `<div class="res"><div><span>Habitacion: </span>${r.numero}</div><div><span>Piso: </span>${r.piso}</div>
+    <div><span>Nombre: </span>${esc(r.nombre)}</div><div><span>CI: </span>${r.ci}</div><div><span>Dias: </span>${r.dias}</div></div>`;
+  });
+  main.innerHTML = h;
+}
+
+function vSalir(){
+  main.innerHTML = `<h2>Hasta pronto</h2><p>Gracias por utilizar el sistema del hotel.</p>
+  <button class="btn" id="back">Volver al menú</button>`;
+  document.getElementById('back').onclick = ()=>go(4);
+}
+
+menu.querySelectorAll('button').forEach(b=>b.onclick=()=>{ msg=null; go(+b.dataset.op); });
+go(4);
+</script>
+</body>
+</html>
