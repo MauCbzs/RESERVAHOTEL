@@ -1,0 +1,225 @@
+#include <iostream>
+#include <string>
+#include <cmath>
+
+using namespace std;
+
+class Reserva {
+private:
+    string nombre;
+    int ci;
+    int dias;
+    bool ocupada;
+
+public:
+    Reserva() {
+        nombre = "";
+        ci = 0;
+        dias = 0;
+        ocupada = false;
+    }
+
+    bool estaOcupada() {
+        return ocupada;
+    }
+
+    void registrar() {
+        cout << "Nombre del huesped: ";
+        cin >> nombre;
+
+        cout << "CI: ";
+        cin >> ci;
+
+        while (ci <= 0) {
+            cout << "CI invalido. Ingrese nuevamente: ";
+            cin >> ci;
+        }
+
+        cout << "Cantidad de dias: ";
+        cin >> dias;
+
+        while (dias <= 0) {
+            cout << "Dias invalidos. Ingrese nuevamente: ";
+            cin >> dias;
+        }
+
+        ocupada = true;
+
+        cout << "Reserva realizada correctamente!" << endl;
+    }
+
+    void mostrarDatos(int numero, int piso) {
+        cout << "Habitacion: " << numero << endl;
+        cout << "Piso: " << piso << endl;
+        cout << "Nombre: " << nombre << endl;
+        cout << "CI: " << ci << endl;
+        cout << "Dias: " << dias << endl;
+    }
+
+    bool verificarCI(int ciIngresado) {
+        return ci == ciIngresado;
+    }
+
+    void cancelar() {
+        nombre = "";
+        ci = 0;
+        dias = 0;
+        ocupada = false;
+    }
+};
+
+class Hotel {
+private:
+    Reserva habitaciones[4][3];
+
+public:
+    void reservar() {
+        int numero;
+
+        cout << "Numero de habitacion (1-12): ";
+        cin >> numero;
+
+        if (numero < 1 || numero > 12) {
+            cout << "Numero de habitacion invalido." << endl;
+            return;
+        }
+
+        int fila = (numero - 1) / 3;
+        int columna = (numero - 1) % 3;
+
+        if (habitaciones[fila][columna].estaOcupada()) {
+            cout << "Esta habitacion ya esta ocupada." << endl;
+        } else {
+            habitaciones[fila][columna].registrar();
+        }
+    }
+
+    void cancelar() {
+        int numero;
+        int ci;
+
+        cout << "Numero de habitacion: ";
+        cin >> numero;
+
+        if (numero < 1 || numero > 12) {
+            cout << "Numero de habitacion invalido." << endl;
+            return;
+        }
+
+        int fila = (numero - 1) / 3;
+        int columna = (numero - 1) % 3;
+
+        if (!habitaciones[fila][columna].estaOcupada()) {
+            cout << "Esta habitacion esta libre." << endl;
+            return;
+        }
+
+        cout << "Ingrese el CI del huesped: ";
+        cin >> ci;
+
+        if (habitaciones[fila][columna].verificarCI(ci)) {
+            habitaciones[fila][columna].cancelar();
+            cout << "Reserva cancelada correctamente." << endl;
+        } else {
+            cout << "CI incorrecto. No se cancelo la reserva." << endl;
+        }
+    }
+
+    void mostrarReservas() {
+        bool hayReservas = false;
+
+        cout << "====== LISTA DE RESERVAS ======" << endl;
+
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 3; j++) {
+
+                if (habitaciones[i][j].estaOcupada()) {
+                    int numero = i * 3 + j + 1;
+
+                    habitaciones[i][j].mostrarDatos(numero, i + 1);
+
+                    cout << "-------------------------" << endl;
+
+                    hayReservas = true;
+                }
+            }
+        }
+
+        if (!hayReservas) {
+            cout << "No hay reservas registradas." << endl;
+        }
+    }
+
+    void mostrarHabitaciones(int numero = 1) {
+    if (numero > 12) return;
+
+    int fila = (numero - 1) / 3;
+    int columna = (numero - 1) % 3;
+
+    if (numero == 1) {
+        cout << "====== ESTADO DEL HOTEL ======" << endl;
+    }
+
+    if (columna == 0) {
+        cout << "PISO " << fila + 1 << ": ";
+    }
+
+    cout << "[" << numero << ": ";
+
+    if (habitaciones[fila][columna].estaOcupada()) {
+        cout << "OCUPADA";
+    } else {
+        cout << "LIBRE";
+    }
+
+    cout << "] ";
+
+    if (columna == 2) {
+        cout << endl;
+    }
+
+    mostrarHabitaciones(numero + 1);
+}
+};
+
+int main() {
+    Hotel hotel;
+    int opcion = 0;
+
+    while (opcion != 5) {
+        cout << endl;
+        cout << "========== HOTEL ==========" << endl;
+        cout << "1. Reservar habitacion" << endl;
+        cout << "2. Cancelar reserva" << endl;
+        cout << "3. Mostrar todas las reservas" << endl;
+        cout << "4. Ver estado de habitaciones" << endl;
+        cout << "5. Salir" << endl;
+
+        cout << "Seleccione una opcion: ";
+        cin >> opcion;
+
+        switch (opcion) {
+            case 1:
+                hotel.reservar();
+                break;
+
+            case 2:
+                hotel.cancelar();
+                break;
+
+            case 3:
+                hotel.mostrarReservas();
+                break;
+
+            case 4:
+                hotel.mostrarHabitaciones();
+                break;
+
+            case 5:
+                cout << "Gracias por utilizar el sistema del hotel." << endl;
+                break;
+
+            default:
+                cout << "Opcion incorrecta." << endl;
+        }
+    }
